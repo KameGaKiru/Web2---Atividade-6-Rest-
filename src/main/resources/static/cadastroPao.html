@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro de Pães</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+  <h2>Cadastro de Pães</h2>
+  <a href="index.html" class="btn btn-light text-dark mb-3">⬅ Voltar para Menu</a>
+  <form submitter="/paes POST" class="mb-4" id="formPao">
+    <input type="hidden" name="id" id="paoId">
+    
+    <div class="mb-3">
+      <label>Nome</label>
+      <input type="text" name="nome" class="form-control" required>
+    </div>
+    <div class="mb-3">
+      <label>Descrição</label>
+      <input type="text" name="descricao" class="form-control" required>
+    </div>
+    <div class="mb-3">
+      <label>Cor</label>
+      <select name="cor" class="form-select" required>
+        <option value="">Selecione a cor</option>
+        <option value="#f28b82">Vermelho</option>
+        <option value="#fbbc04">Laranja</option>
+        <option value="#fff475">Amarelo</option>
+        <option value="#ccff90">Verde</option>
+        <option value="#a7ffeb">Turquesa</option>
+        <option value="#cbf0f8">Azul Claro</option>
+        <option value="#aecbfa">Azul</option>
+        <option value="#d7aefb">Roxo</option>
+        <option value="#fdcfe8">Rosa</option>
+        <option value="#e6c9a8">Marrom/Bege</option>
+        <option value="#e8eaed">Cinza</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label>Tempo de Preparo (minutos)</label>
+      <input type="number" name="tempoPreparoMinutos" class="form-control" min="1" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Cadastrar</button>
+  </form>
+
+  <h3>Pães Cadastrados</h3>
+  <div id="listaPaes" class="row row-cols-1 row-cols-md-3 g-3"></div>
+</div>
+
+<div class="modal fade" id="editarPaoModal" tabindex="-1" aria-labelledby="editarPaoLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="formEditarPao">
+        <div class="modal-header">
+          <h5 class="modal-title" id="editarPaoLabel">Editar Pão</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editarPaoId">
+          <div class="mb-3">
+            <label>Nome</label>
+            <input type="text" id="editarNome" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label>Descrição</label>
+            <input type="text" id="editarDescricao" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label>Cor</label>
+            <select id="editarCor" class="form-select" required>
+              <option value="">Selecione a cor</option>
+              <option value="#f28b82">Vermelho</option>
+              <option value="#fbbc04">Laranja</option>
+              <option value="#fff475">Amarelo</option>
+              <option value="#ccff90">Verde</option>
+              <option value="#a7ffeb">Turquesa</option>
+              <option value="#cbf0f8">Azul Claro</option>
+              <option value="#aecbfa">Azul</option>
+              <option value="#d7aefb">Roxo</option>
+              <option value="#fdcfe8">Rosa</option>
+              <option value="#e6c9a8">Marrom/Bege</option>
+              <option value="#e8eaed">Cinza</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label>Tempo de Preparo (minutos)</label>
+            <input type="number" id="editarTempoPreparoMinutos" class="form-control" min="1" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="scripts.js"></script>
+<script>
+async function carregarPaes() {
+  const container = document.getElementById("listaPaes");
+  container.innerHTML = "";
+  const res = await fetch("/paes");
+  const paes = await res.json();
+
+  paes.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "col";
+    card.innerHTML = `
+      <div class="card" style="background-color:${p.cor}; color:#000;">
+        <div class="card-body">
+          <h5 class="card-title">${p.nome}</h5>
+          <p class="card-text">${p.descricao}</p>
+          <p>Tempo: ${p.tempoPreparoMinutos} min</p>
+          <button class="btn btn-warning btn-sm me-2">Editar</button>
+          <button class="btn btn-danger btn-sm">Excluir</button>
+        </div>
+      </div>
+    `;
+    // Abrir modal de edição
+    card.querySelector(".btn-warning").onclick = () => {
+      const modal = new bootstrap.Modal(document.getElementById('editarPaoModal'));
+      document.getElementById("editarPaoId").value = p.id;
+      document.getElementById("editarNome").value = p.nome;
+      document.getElementById("editarDescricao").value = p.descricao;
+      document.getElementById("editarCor").value = p.cor;
+      document.getElementById("editarTempoPreparoMinutos").value = p.tempoPreparoMinutos;
+      modal.show();
+    };
+    // Excluir
+    card.querySelector(".btn-danger").onclick = async () => {
+      await fetch(`/paes/${p.id}`, { method: "DELETE" });
+      carregarPaes();
+    };
+
+    container.appendChild(card);
+  });
+}
+
+// Salvar alterações do modal
+document.getElementById("formEditarPao").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("editarPaoId").value;
+  const pao = {
+    id: parseInt(id),
+    nome: document.getElementById("editarNome").value,
+    descricao: document.getElementById("editarDescricao").value,
+    cor: document.getElementById("editarCor").value,
+    tempoPreparoMinutos: parseInt(document.getElementById("editarTempoPreparoMinutos").value)
+  };
+  await fetch("/paes", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pao)
+  });
+  bootstrap.Modal.getInstance(document.getElementById('editarPaoModal')).hide();
+  carregarPaes();
+});
+
+carregarPaes();
+</script>
+</body>
+</html>

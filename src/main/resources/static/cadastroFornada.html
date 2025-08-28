@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro de Fornada</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+  <h2>Cadastro de Fornada</h2>
+  <a href="index.html" class="btn btn-light text-dark mb-3">⬅ Voltar para Menu</a>
+  <div id="botoesPaes" class="d-flex flex-wrap gap-3 mb-4"></div>
+  <h3>Fornadas Cadastradas</h3>
+  <div id="listaFornadas" class="row row-cols-1 row-cols-md-3 g-3"></div>
+</div>
+
+<script src="scripts.js"></script>
+<script>
+async function carregarBotoesPaes() {
+  const res = await fetch("/paes");
+  const paes = await res.json();
+  const container = document.getElementById("botoesPaes");
+  container.innerHTML = "";
+  paes.forEach(p => {
+    const btn = document.createElement("button");
+    btn.className = "btn btn-lg";
+    btn.textContent = p.nome;
+    btn.style.backgroundColor = p.cor;
+    btn.style.color = "#000";
+    btn.onclick = async () => {
+      await fetch("/fornadas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paoId: p.id, dataHoraInicio: new Date().toISOString() })
+      });
+      carregarFornadas();
+    };
+    container.appendChild(btn);
+  });
+}
+
+async function carregarFornadas() {
+  const res = await fetch("/fornadas");
+  const fornadas = await res.json();
+  const container = document.getElementById("listaFornadas");
+  container.innerHTML = "";
+
+  for (const f of fornadas) {
+    const resPao = await fetch(`/paes/${f.paoId}`);
+    const pao = await resPao.json();
+
+    const card = document.createElement("div");
+    card.className = "col";
+    card.innerHTML = `
+      <div class="card" style="background-color:${pao.cor}; color:#000;">
+        <div class="card-body">
+          <h5 class="card-title">${pao.nome}</h5>
+          <p class="card-text">${pao.descricao}</p>
+          <p>Início: ${new Date(f.dataHoraInicio).toLocaleString()}</p>
+          <button class="btn btn-danger btn-sm">Excluir</button>
+        </div>
+      </div>
+    `;
+
+    // Excluir
+    card.querySelector(".btn-danger").onclick = async () => {
+      await fetch(`/fornadas/${f.id}`, { method: "DELETE" });
+      carregarFornadas();
+    };
+
+    container.appendChild(card);
+  }
+}
+
+carregarBotoesPaes();
+carregarFornadas();
+</script>
+</body>
+</html>

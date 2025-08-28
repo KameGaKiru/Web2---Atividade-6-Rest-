@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clientes - Pães</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .card-status {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="container mt-5">
+  <h2>Pães em Produção</h2>
+  <a href="index.html" class="btn btn-light text-dark mb-3">⬅ Voltar para Menu</a>
+  <div id="cardsFornadas" class="row row-cols-1 row-cols-md-3 g-3 mt-3"></div>
+</div>
+
+<script>
+async function atualizarClientes() {
+  const resFornadas = await fetch("/fornadas");
+  const fornadas = await resFornadas.json();
+  const container = document.getElementById("cardsFornadas");
+  container.innerHTML = "";
+
+  for (const f of fornadas) {
+    // Buscar Pão
+    const resPao = await fetch(`/paes/${f.paoId}`);
+    const pao = await resPao.json();
+
+    const card = document.createElement("div");
+    card.className = "col";
+
+    const tempoMin = pao.tempoPreparoMinutos;
+    const inicio = new Date(f.dataHoraInicio);
+    const agora = new Date();
+    const minutosPassados = (agora - inicio) / 60000;
+    const tempoRestante = Math.ceil(tempoMin - minutosPassados);
+    const status = minutosPassados >= tempoMin ? "✅ Pronto" : `⏳ Em preparo (${tempoRestante} min)`;
+
+    card.innerHTML = `
+      <div class="card" style="background-color:${pao.cor}; color:#000;">
+        <div class="card-body">
+          <h5 class="card-title">${pao.nome}</h5>
+          <p class="card-text">${pao.descricao}</p>
+          <p class="card-status">${status}</p>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(card);
+  }
+}
+
+// Atualiza a cada minuto
+atualizarClientes();
+setInterval(atualizarClientes, 60000);
+</script>
+</body>
+</html>
